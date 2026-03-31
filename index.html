@@ -66,11 +66,12 @@
             align-items: center; gap: 6px; cursor: pointer; margin-bottom: 12px;
         }
 
-        /* Карточки товаров */
+        /* Карточки товаров — исправлено отображение названия */
         .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 16px; }
         .product-card {
             background: var(--card); border-radius: 28px; padding: 16px;
             transition: 0.2s ease; border: 1px solid var(--border);
+            display: flex; flex-direction: column;
         }
         .product-card:hover { transform: translateY(-2px); background: var(--card-hover); border-color: var(--accent); }
         .product-image {
@@ -78,8 +79,16 @@
             border-radius: 20px; height: 120px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
         }
         .product-image i { font-size: 48px; color: var(--text-secondary); }
-        .product-name { font-weight: 600; font-size: 15px; line-height: 1.3; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .product-flavor { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+        .product-name {
+            font-weight: 600;
+            font-size: 15px;
+            line-height: 1.3;
+            margin-bottom: 4px;
+            word-break: break-word;      /* перенос длинных слов */
+            white-space: normal;         /* разрешаем перенос */
+            overflow: visible;           /* не скрываем текст */
+        }
+        .product-flavor { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; word-break: break-word; }
         .price-block { margin: 12px 0 8px; }
         .purchase-price { font-size: 11px; color: var(--text-secondary); background: rgba(255,255,255,0.05); display: inline-block; padding: 2px 8px; border-radius: 20px; }
         .custom-price-input {
@@ -185,7 +194,6 @@
 <script>
     // ========== НАСТРОЙКИ ==========
     const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQhf-MuFzm1JPRQRFT6FUX-ICp_cSlehWgCbPOv82s5jxzeGSkGQkMuz25EaLVHIM58FpLBpEw0cyzC/pub?output=csv";
-    // Расширенный список основных категорий (включая "АКЦИЯ" с разным количеством восклицательных знаков)
     const MAIN_CATEGORIES = ["Батарейка", "Жидкость", "Одноразовый испаритель", "Многоразовый испаритель", "Испаритель", "Картридж", "Кальян", "АКЦИЯ!!!", "АКЦИЯ!", "АКЦИЯ"];
 
     let allProducts = [];
@@ -201,7 +209,6 @@
     // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДЛЯ ЧИСЕЛ ==========
     function normalizePrice(str) {
         if (!str) return null;
-        // Удаляем пробелы, заменяем запятую на точку, парсим число
         let cleaned = str.replace(/\s/g, '').replace(',', '.');
         let num = parseFloat(cleaned);
         return isNaN(num) ? null : num;
@@ -226,7 +233,6 @@
         }
     }
 
-    // Улучшенный парсер CSV с поддержкой кавычек и экранирования
     function parseCSVRow(rowStr) {
         const result = [];
         let inQuote = false;
@@ -284,26 +290,22 @@
             const row = parseCSVRow(rows[i]).map(v => v.replace(/^"|"$/g, ''));
             const name = row[nameIdx] ? row[nameIdx].trim() : "";
             const flavor = row[flavorIdx] ? row[flavorIdx].trim() : "";
-            // Нормализуем цены
             const price_up = normalizePrice(row[priceUpIdx]);
             const price_50 = normalizePrice(row[price50Idx]);
             const price_100 = normalizePrice(row[price100Idx]);
             const price_distr = normalizePrice(row[distrIdx]);
 
-            // Проверка на строку-категорию (основная)
             if (MAIN_CATEGORIES.includes(name)) {
                 currentMain = name;
                 currentSub = null;
                 continue;
             }
-            // Проверка на подкатегорию (продавец)
             if (name && !flavor && price_up === null && price_50 === null && price_100 === null && price_distr === null) {
                 if (currentMain) {
                     currentSub = name;
                 }
                 continue;
             }
-            // Если это товар (есть имя и есть хоть одна цена или вкус)
             if (name && currentMain) {
                 products.push({
                     id: `${name}|${flavor}`,
@@ -322,7 +324,6 @@
         }
 
         allProducts = products;
-        // Группировка по основным категориям и продавцам
         productsByMainCat = {};
         for (let p of allProducts) {
             if (!productsByMainCat[p.mainCat]) productsByMainCat[p.mainCat] = {};
@@ -354,7 +355,6 @@
         if (currentMainCategory === null) {
             const grid = document.createElement("div");
             grid.className = "categories-grid";
-            // Используем уникальные основные категории, которые есть в данных
             const availableMainCats = Object.keys(productsByMainCat).length > 0 ? Object.keys(productsByMainCat) : MAIN_CATEGORIES;
             availableMainCats.forEach(cat => {
                 const btn = document.createElement("button");
